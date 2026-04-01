@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>mirko-top — najpopularniejsze wpisy użytkownika Wykop</title>
+<style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; }
+    input { padding: 10px; width: 300px; }
+    button { padding: 10px 20px; }
+    .entry { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 8px; }
+    .plusy { font-weight: bold; color: #d9534f; }
+</style>
+</head>
+<body>
+
+<h2>mirko-top — najpopularniejsze wpisy użytkownika Wykop</h2>
+
+<input id="username" placeholder="Nazwa użytkownika">
+<button onclick="loadEntries()">Pobierz</button>
+
+<div id="results"></div>
+
+<script>
+async function loadEntries() {
+    const user = document.getElementById("username").value.trim();
+    const results = document.getElementById("results");
+    results.innerHTML = "Pobieram wpisy...";
+
+    let allEntries = [];
+    let page = 1;
+    const maxPages = 50;
+
+    results.innerHTML = `
+        <div id="progressText">Start pobierania...</div>
+        <div style="width:100%; background:#eee; height:20px; border-radius:10px; margin-top:10px;">
+            <div id="progressBar" style="height:20px; width:0%; background:#4caf50; border-radius:10px;"></div>
+        </div>
+    `;
+
+    const progressBar = document.getElementById("progressBar");
+    const progressText = document.getElementById("progressText");
+
+    while (true) {
+        const apiUrl = `https://wykop.pl/api/v3/profile/${user}/entries?page=${page}`;
+        const proxyUrl = `https://corsproxy.io/?${encodeURIComponent(apiUrl)}`;
+
+        progressText.innerHTML = `Pobieram stronę ${page}...`;
+
+        let res;
+        try {
+            res = await fetch(proxyUrl);
+        } catch (e) {
+            progressText.innerHTML = "Błąd połączenia.";
+            return;
+        }
+
+        if (!res.ok) {
+            progressText.innerHTML = "Błąd pobierania danych.";
+            return;
+        }
+
+        let data;
+        try {
+            data = await res.json();
+        } catch (e) {
+            progressText.innerHTML = "Błąd dekodowania danych.";
+            return;
+        }
+
+        if (!data.data || data.data.length === 0) break;
+
+        data.data.forEach(e => {
+            allEntries.push({
